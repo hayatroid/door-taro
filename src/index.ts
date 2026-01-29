@@ -34,17 +34,20 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 export class DoorActor implements DurableObject {
-	constructor(private state: DurableObjectState, private env: Env) {}
+	constructor(
+		private state: DurableObjectState,
+		private env: Env,
+	) {}
 	async fetch(req: Request) {
 		const { context } = await req.json<Payload>();
 		const lastState = (await this.state.storage.get<string>('state')) ?? 'close';
-		if (context.openState !== lastState) {
+		if (context.openState === 'open' && lastState === 'close') {
 			await Promise.all([
 				this.state.storage.put('state', context.openState),
 				fetch(`https://q.trap.jp/api/v3/webhooks/${this.env.TRAQ_WEBHOOK_ID}`, {
 					method: 'POST',
 					headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-					body: context.openState === 'open' ? 'あ、開く' : 'し、閉まる',
+					body: [':eyes:', ':eyes_center:', ':eyes_right:'][Math.floor(Math.random() * 3)],
 				}),
 			]);
 		}
